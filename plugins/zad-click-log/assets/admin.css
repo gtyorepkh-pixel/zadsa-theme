@@ -1,0 +1,38 @@
+/* سجل الضغطات (زاد) — بألوان الثيم: #0b2e3a (أساسي) #f2b134 (مميز) #0d7f70 (نجاح) #e3f5f1 (نعناعي) #f6f4ee #e4e1d6 */
+.zcl{--p:#0b2e3a;--a:#f2b134;--ok:#0d7f70;--mint:#e3f5f1;--tint:#f6f4ee;--line:#e4e1d6;--wa:#12803f;max-width:1280px}
+.zcl h1{color:var(--p);font-weight:800}
+.zcl-sub{color:#444;margin:0 0 14px;max-width:820px}
+.zcl-filter{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;background:var(--tint);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 16px}
+.zcl-filter label{display:flex;flex-direction:column;gap:4px;font-weight:600;color:var(--p);font-size:12px}
+.zcl-filter input,.zcl-filter select{min-width:130px}
+.zcl-filter .button-primary{background:var(--p);border-color:var(--p)}
+.zcl-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:0 0 16px}
+.zcl-card{background:#fff;border:1px solid var(--line);border-inline-start:6px solid var(--p);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.zcl-card span{color:#555;font-weight:600}
+.zcl-card b{font-size:34px;line-height:1.1;color:var(--p)}
+.zcl-c1{border-inline-start-color:var(--wa)}.zcl-c1 b{color:var(--wa)}
+.zcl-c2{border-inline-start-color:var(--a)}.zcl-c2 b{color:#8a5a00}
+.zcl-c3{border-inline-start-color:var(--ok)}
+.zcl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px;margin:0 0 14px}
+.zcl-box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 14px}
+.zcl-grid .zcl-box{margin:0}
+.zcl-box h3{margin:0 0 10px;color:var(--p);font-size:15px}
+.zcl-box h3 small{font-weight:400;color:#666}
+.zcl-tbl{width:100%;border-collapse:collapse}
+.zcl-tbl td,.zcl-tbl th{padding:6px 8px;border-bottom:1px solid #f0eee6;text-align:start;vertical-align:middle}
+.zcl-tbl th{background:var(--tint);color:var(--p);white-space:nowrap}
+.zcl-k{max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zcl-n{white-space:nowrap;width:1%}.zcl-n small{color:#777;margin-inline-start:4px}
+.zcl-b{width:34%}
+.zcl-b i{display:block;height:9px;border-radius:5px;background:var(--ok)}
+.zcl-scroll{overflow-x:auto}
+.zcl-last td{white-space:nowrap}
+.zcl-tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:var(--mint);color:var(--p)}
+.zcl-t-whatsapp{background:#dcf5e4;color:var(--wa)}.zcl-t-call{background:#fdf0d1;color:#8a5a00}
+.zcl-empty{color:#666;margin:0}
+.zcl-err{color:#b32d2e}
+.zcl-geo p{margin:6px 0}
+.zcl-ipt{margin:10px 0}.zcl-ipt label{display:inline-flex;gap:6px;align-items:center;font-weight:600}
+.zcl-attr{color:#555;font-size:12px;margin-top:10px}
+.zcl-note{color:#666;font-size:12px}
+#wpadminbar #wp-admin-bar-zad-cl>.ab-item{font-weight:700}
