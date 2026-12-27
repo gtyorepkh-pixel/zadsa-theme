@@ -48,7 +48,7 @@ function zad_cl_from_cloudflare() {
 	return false;
 }
 
-/** IP الزائر. ترويسة CF-Connecting-IP لا تُقبل إلا لو REMOTE_ADDR من نطاقات Cloudflare (وإلا انتحال). لا يُخزَّن، للفلترة والموقع فقط. */
+/** IP الزائر. ترويسة CF-Connecting-IP لا تُقبل إلا لو REMOTE_ADDR من نطاقات Cloudflare (وإلا انتحال). يُحفظ في عمود ip لعرضه للمدير فقط، ويُستعمل للفلترة والموقع. */
 function zad_cl_client_ip() {
 	$ip = '';
 	if ( ! empty( $_SERVER['HTTP_CF_CONNECTING_IP'] ) && zad_cl_from_cloudflare() ) {
@@ -140,8 +140,9 @@ function zad_cl_record( $type, $btn, $post_id, $url, $ref_host ) {
 			'country'    => $geo['country'],
 			'city'       => substr( $geo['city'], 0, 100 ),
 			'ip_hash'    => $iph,
+			'ip'         => apply_filters( 'zad_cl_store_ip', true ) ? substr( $ip, 0, 45 ) : '',
 		),
-		array( '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
+		array( '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
 	);
 	if ( $ok ) { set_transient( $gk, (int) get_transient( $gk ) + 1, 2 * HOUR_IN_SECONDS ); do_action( 'zad_cl_recorded', $type ); }
 	return $ok ? 'ok' : 'bad';

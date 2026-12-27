@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: سجل الضغطات (زاد)
- * Description: يسجّل ضغطات الاتصال والواتساب (ونماذج الطلب) على السيرفر نفسه، مستقلاً عن GA4 ومانعات الإعلانات. لا يخزّن عناوين IP، ويعرض الإحصاءات للمدير فقط.
- * Version: 1.0.2
+ * Description: يسجّل ضغطات الاتصال والواتساب (ونماذج الطلب) على السيرفر نفسه، مستقلاً عن GA4 ومانعات الإعلانات. يعرض الإحصاءات (وعنوان IP لكل ضغطة) للمدير فقط.
+ * Version: 1.0.3
  * Requires PHP: 7.4
  * Requires at least: 5.8
  * Author: Zad
@@ -14,11 +14,11 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ZAD_CL_VERSION', '1.0.2' );
+define( 'ZAD_CL_VERSION', '1.0.3' );
 define( 'ZAD_CL_FILE', __FILE__ );
 define( 'ZAD_CL_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ZAD_CL_URL', plugin_dir_url( __FILE__ ) );
-define( 'ZAD_CL_DB_VERSION', '1' );
+define( 'ZAD_CL_DB_VERSION', '2' );
 
 require_once ZAD_CL_DIR . 'includes/db.php';
 require_once ZAD_CL_DIR . 'includes/geo.php';

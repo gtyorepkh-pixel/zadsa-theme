@@ -29,6 +29,7 @@
 .zcl-last td{white-space:nowrap}
 .zcl-tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:var(--mint);color:var(--p)}
 .zcl-t-whatsapp{background:#dcf5e4;color:var(--wa)}.zcl-t-call{background:#fdf0d1;color:#8a5a00}
+.zcl-ip{font-family:Consolas,Menlo,monospace;color:#444}
 .zcl-empty{color:#666;margin:0}
 .zcl-err{color:#b32d2e}
 .zcl-geo p{margin:6px 0}

@@ -20,7 +20,7 @@ wp_set_current_user( 0 );
 echo "== الجدول ==\n";
 $cols = array_column( $wpdb->get_results( "DESCRIBE {$t}", ARRAY_A ), 'Field' );
 chk( 'الأعمدة المطلوبة', array() === array_diff( array( 'id', 'created_at', 'type', 'post_id', 'page_url', 'btn', 'device', 'source', 'country', 'city', 'ip_hash' ), $cols ), implode( ',', $cols ) );
-chk( 'لا عمود ip خام', ! in_array( 'ip', $cols, true ) );
+chk( 'عمود ip موجود (v2)', in_array( 'ip', $cols, true ) );
 
 echo "== الفلاتر ==\n";
 set_req( '203.0.113.5', 'curl/8.0' );               chk( 'بوت (curl) مرفوض', 'bot' === zad_cl_record( 'whatsapp', 'header', 0, '/', '' ) );
@@ -41,8 +41,10 @@ chk( 'الرابط بدون query/hash', '/cleaning/tanks/riyadh/' === $r['page_
 chk( 'الجهاز موبايل', 'mobile' === $r['device'] );
 chk( 'المصدر google', 'google' === $r['source'] );
 chk( 'ip_hash من 32 حرفاً وليس IP', 32 === strlen( $r['ip_hash'] ) && false === strpos( $r['ip_hash'], '203.0.113.5' ) );
+chk( 'الـIP محفوظ في عمود ip', '203.0.113.5' === $r['ip'], $r['ip'] );
 $all = $wpdb->get_results( "SELECT * FROM {$t}", ARRAY_A ); $dump = json_encode( $all );
-chk( 'الـIP لا يظهر في أي عمود', false === strpos( $dump, '203.0.113' ) );
+$hashonly = json_encode( array_map( function ( $x ) { return $x['ip_hash']; }, $all ) ); chk( 'ip_hash لا يحتوي الـIP', false === strpos( $hashonly, '203.0.113' ) );
+add_filter( 'zad_cl_store_ip', '__return_false' ); set_req( '203.0.113.88', $UA ); zad_cl_record( 'call', 'noip', 0, '/', '' ); remove_all_filters( 'zad_cl_store_ip' ); chk( 'فلتر zad_cl_store_ip=false لا يحفظ الـIP', '' === (string) $wpdb->get_var( "SELECT ip FROM {$t} WHERE btn='noip'" ) ); set_req( '203.0.113.5', $UA );
 set_req( '203.0.113.5', $UD ); chk( 'الجهاز كمبيوتر', 'desktop' === zad_cl_device( $UD ) );
 // حد 30/ساعة: نفس الـip_hash بأزرار مختلفة
 set_req( '198.51.100.9', $UA );
@@ -120,7 +122,7 @@ chk( 'ملخص النهارده/7/30', $s['today']['n'] > 0 && $s['d7']['n'] >= 
 require_once ABSPATH . WPINC . '/class-wp-admin-bar.php'; $bar = new WP_Admin_Bar(); do_action_ref_array( 'admin_bar_menu', array( &$bar ) ); $node = $bar->get_node( 'zad-cl' );
 chk( 'عدّاد الشريط العلوي', $node && 0 === strpos( $node->title, '📞 النهارده: ' ) && (int) substr( $node->title, strlen( '📞 النهارده: ' ) ) === (int) $s['today']['n'], $node ? $node->title : 'لا عقدة' );
 $_GET = array( 'page' => 'zad-click-log' ); ob_start(); zad_cl_page(); $html = ob_get_clean();
-foreach ( array( 'أكثر الصفحات', 'أكثر المدن', 'البلاد', 'مكان الزر', 'الجهاز', 'المصدر', 'آخر 100 ضغطة', 'IP Geolocation by DB-IP', 'CC BY 4.0', 'تصدير CSV', 'واتساب', 'اتصال' ) as $needle ) { chk( "الصفحة فيها «{$needle}»", false !== strpos( $html, $needle ) ); }
+foreach ( array( '<th>IP</th>', '203.0.113.5', 'أكثر الصفحات', 'أكثر المدن', 'البلاد', 'مكان الزر', 'الجهاز', 'المصدر', 'آخر 100 ضغطة', 'IP Geolocation by DB-IP', 'CC BY 4.0', 'تصدير CSV', 'واتساب', 'اتصال' ) as $needle ) { chk( "الصفحة فيها «{$needle}»", false !== strpos( $html, $needle ) ); }
 chk( 'الوقت بتوقيت الرياض (+3)', zad_cl_fmt_time( '2026-01-01 00:00:00' ) === '2026-01-01 03:00' );
 $_GET = array( 'page' => 'zad-click-log', 'type' => 'form', 'from' => gmdate( 'Y-m-d', strtotime( '-1 day' ) ), 'to' => gmdate( 'Y-m-d', strtotime( '+1 day' ) ) ); ob_start(); zad_cl_page(); $h2 = ob_get_clean();
 chk( 'فلتر النوع form يعرض صف الـform فقط', false !== strpos( $h2, 'zcl-t-form' ) && false === strpos( $h2, 'zcl-t-call' ) && false === strpos( $h2, 'zcl-t-whatsapp' ) );

@@ -169,7 +169,7 @@ function zad_cl_page() {
 	$csv = wp_nonce_url( add_query_arg( array( 'action' => 'zad_cl_csv', 'from' => $f['from'], 'to' => $f['to'], 'type' => $f['type'], 'city' => $f['city'], 'pg' => $f['page'] ), admin_url( 'admin-post.php' ) ), 'zad_cl_csv' );
 
 	echo '<div class="wrap zcl" dir="rtl"><h1>📞 سجل الضغطات</h1>';
-	echo '<p class="zcl-sub">ضغطات الاتصال والواتساب مسجّلة على سيرفرك مباشرة، مستقلة عن GA4 ومانعات الإعلانات. لا يُخزَّن عنوان IP، ولا تُسجَّل ضغطات المدير والبوتات.</p>';
+	echo '<p class="zcl-sub">ضغطات الاتصال والواتساب مسجّلة على سيرفرك مباشرة، مستقلة عن GA4 ومانعات الإعلانات. يُحفظ عنوان IP لكل ضغطة ويظهر للمدير فقط، ويُحذف مع السجل بعد 12 شهراً. لا تُسجَّل ضغطات المدير والبوتات.</p>';
 
 	// فلتر
 	echo '<form method="get" class="zcl-filter"><input type="hidden" name="page" value="zad-click-log">';
@@ -204,9 +204,9 @@ function zad_cl_page() {
 		echo '</div>';
 
 		$last = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$t} WHERE {$w} ORDER BY id DESC LIMIT 100", $a ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		echo '<div class="zcl-box"><h3>آخر 100 ضغطة <small>(بتوقيت الرياض)</small></h3><div class="zcl-scroll"><table class="zcl-tbl zcl-last"><thead><tr><th>الوقت</th><th>النوع</th><th>الصفحة</th><th>الزر</th><th>الجهاز</th><th>المصدر</th><th>البلد</th><th>المدينة</th></tr></thead><tbody>';
+		echo '<div class="zcl-box"><h3>آخر 100 ضغطة <small>(بتوقيت الرياض)</small></h3><div class="zcl-scroll"><table class="zcl-tbl zcl-last"><thead><tr><th>الوقت</th><th>النوع</th><th>الصفحة</th><th>الزر</th><th>الجهاز</th><th>المصدر</th><th>البلد</th><th>المدينة</th><th>IP</th></tr></thead><tbody>';
 		foreach ( $last as $r ) {
-			echo '<tr><td dir="ltr">' . esc_html( zad_cl_fmt_time( $r['created_at'] ) ) . '</td><td><span class="zcl-tag zcl-t-' . esc_attr( $r['type'] ) . '">' . esc_html( zad_cl_label( 'type', $r['type'] ) ) . '</span></td><td dir="auto">' . esc_html( $r['page_url'] ) . '</td><td>' . esc_html( zad_cl_label( 'btn', $r['btn'] ) ) . '</td><td>' . esc_html( zad_cl_label( 'device', $r['device'] ) ) . '</td><td>' . esc_html( zad_cl_label( 'source', $r['source'] ) ) . '</td><td>' . esc_html( zad_cl_country_name( $r['country'] ) ) . '</td><td>' . esc_html( '' === $r['city'] ? '—' : $r['city'] ) . '</td></tr>';
+			echo '<tr><td dir="ltr">' . esc_html( zad_cl_fmt_time( $r['created_at'] ) ) . '</td><td><span class="zcl-tag zcl-t-' . esc_attr( $r['type'] ) . '">' . esc_html( zad_cl_label( 'type', $r['type'] ) ) . '</span></td><td dir="auto">' . esc_html( $r['page_url'] ) . '</td><td>' . esc_html( zad_cl_label( 'btn', $r['btn'] ) ) . '</td><td>' . esc_html( zad_cl_label( 'device', $r['device'] ) ) . '</td><td>' . esc_html( zad_cl_label( 'source', $r['source'] ) ) . '</td><td>' . esc_html( zad_cl_country_name( $r['country'] ) ) . '</td><td>' . esc_html( '' === $r['city'] ? '—' : $r['city'] ) . '</td><td dir="ltr" class="zcl-ip">' . esc_html( '' === (string) $r['ip'] ? '—' : $r['ip'] ) . '</td></tr>';
 		}
 		echo '</tbody></table></div></div>';
 	}

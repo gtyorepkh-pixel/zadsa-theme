@@ -2,7 +2,7 @@
 defined( 'ABSPATH' ) || exit;
 /**
  * الجدول {prefix}zad_leads + المهام المجدولة (حذف الأقدم من 12 شهراً، تحديث قاعدة المواقع شهرياً).
- * الوقت يُخزَّن UTC. لا يُخزَّن عنوان IP نفسه، فقط hash بملح من wp_salt().
+ * الوقت يُخزَّن UTC. v2: عمود ip لعرضه للمدير بجوار المدينة (يمكن إيقاف حفظه بفلتر zad_cl_store_ip)، مع ip_hash للفلترة.
  */
 
 function zad_cl_table() {
@@ -28,6 +28,7 @@ function zad_cl_install_table() {
   country char(2) NOT NULL DEFAULT '',
   city varchar(100) NOT NULL DEFAULT '',
   ip_hash char(32) NOT NULL DEFAULT '',
+  ip varchar(45) NOT NULL DEFAULT '',
   PRIMARY KEY  (id),
   KEY created_at (created_at),
   KEY type_created (type,created_at),
