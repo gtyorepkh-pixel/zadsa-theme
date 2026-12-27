@@ -58,7 +58,7 @@ function zad_cl_geo_lookup( $ip ) {
 		}
 	}
 	// احتياطي البلد: ترويسة Cloudflare.
-	if ( '' === $out['country'] && ! empty( $_SERVER['HTTP_CF_IPCOUNTRY'] ) ) {
+	if ( '' === $out['country'] && ! empty( $_SERVER['HTTP_CF_IPCOUNTRY'] ) && function_exists( 'zad_cl_from_cloudflare' ) && zad_cl_from_cloudflare() ) {
 		$cc = strtoupper( sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_IPCOUNTRY'] ) ) );
 		if ( preg_match( '/^[A-Z]{2}$/', $cc ) && ! in_array( $cc, array( 'XX', 'T1' ), true ) ) { $out['country'] = $cc; }
 	}
@@ -76,6 +76,7 @@ function zad_cl_geo_update( $force = false ) {
 	$dir = zad_cl_geo_dir();
 	if ( ! wp_mkdir_p( $dir ) ) { return 'تعذّر إنشاء مجلد ' . $dir; }
 	if ( ! is_file( $dir . 'index.php' ) ) { @file_put_contents( $dir . 'index.php', "<?php // silence\n" ); } // phpcs:ignore
+	if ( ! is_file( $dir . '.htaccess' ) ) { @file_put_contents( $dir . '.htaccess', "Options -Indexes\n<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n" ); } // phpcs:ignore
 	$err = '';
 	foreach ( array( gmdate( 'Y-m' ), gmdate( 'Y-m', strtotime( 'first day of last month' ) ) ) as $ym ) {
 		$url = (string) apply_filters( 'zad_cl_geo_url', 'https://download.db-ip.com/free/dbip-city-lite-' . $ym . '.mmdb.gz', $ym );
@@ -85,9 +86,11 @@ function zad_cl_geo_update( $force = false ) {
 		$in  = gzopen( $gz, 'rb' );
 		$out = $in ? fopen( $tmp, 'wb' ) : false;
 		if ( ! $in || ! $out ) { @unlink( $gz ); $err = 'تعذّر فكّ الضغط.'; continue; } // phpcs:ignore
-		while ( ! gzeof( $in ) ) { fwrite( $out, gzread( $in, 1048576 ) ); }
+		$written = 0; $max = 600 * 1048576; // سقف لحجم الملف بعد فك الضغط (الحقيقي ~120MB) حماية من قنبلة الضغط
+		while ( ! gzeof( $in ) ) { $chunk = gzread( $in, 1048576 ); $written += strlen( (string) $chunk ); if ( $written > $max ) { break; } fwrite( $out, $chunk ); }
+		$too_big = $written > $max;
 		gzclose( $in ); fclose( $out ); @unlink( $gz ); // phpcs:ignore
-		if ( ! zad_cl_geo_validate( $tmp ) ) { @unlink( $tmp ); $err = 'الملف المنزَّل غير صالح.'; continue; } // phpcs:ignore
+		if ( $too_big || ! zad_cl_geo_validate( $tmp ) ) { @unlink( $tmp ); $err = 'الملف المنزَّل غير صالح.'; continue; } // phpcs:ignore
 		if ( ! @rename( $tmp, zad_cl_geo_file() ) ) { @unlink( $tmp ); return 'تعذّر استبدال القاعدة القديمة.'; } // phpcs:ignore
 		update_option( 'zad_cl_geo_status', array( 'time' => time(), 'ok' => true, 'msg' => 'تم تحديث القاعدة (' . $ym . ')' ), false );
 		return true;

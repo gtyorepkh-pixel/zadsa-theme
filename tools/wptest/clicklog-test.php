@@ -52,6 +52,13 @@ chk( 'أول 30 تُسجَّل', 30 === count( array_keys( $res, 'ok', true ) ),
 chk( 'ما بعد 30 في الساعة مرفوض (limit)', 3 === count( array_keys( $res, 'limit', true ) ) );
 set_req( '198.51.100.10', $UA ); chk( 'IP آخر غير متأثر بالحد', 'ok' === zad_cl_record( 'whatsapp', 'btn1', 0, '/', '' ) );
 
+echo "== انتحال IP ==\n";
+set_req( '203.0.113.50', $UA ); $_SERVER['HTTP_CF_CONNECTING_IP'] = '9.9.9.9'; chk( 'CF-Connecting-IP من غير Cloudflare يُتجاهل', '203.0.113.50' === zad_cl_client_ip() );
+$_SERVER['HTTP_X_FORWARDED_FOR'] = '8.8.8.8'; chk( 'X-Forwarded-For لا يُستعمل', '203.0.113.50' === zad_cl_client_ip() );
+$_SERVER['REMOTE_ADDR'] = '173.245.48.5'; chk( 'من Cloudflare: يُقبل CF-Connecting-IP', '9.9.9.9' === zad_cl_client_ip() );
+$_SERVER['REMOTE_ADDR'] = '2606:4700::1'; $_SERVER['HTTP_CF_CONNECTING_IP'] = '2001:db8::5'; chk( 'IPv6 Cloudflare', '2001:db8::5' === zad_cl_client_ip() );
+$_SERVER['REMOTE_ADDR'] = '173.245.64.1'; chk( 'خارج نطاق CF (173.245.64.x) لا يُوثق', '173.245.64.1' === zad_cl_client_ip() );
+unset( $_SERVER['HTTP_CF_CONNECTING_IP'], $_SERVER['HTTP_X_FORWARDED_FOR'] );
 echo "== المصدر ==\n";
 foreach ( array( '' => 'direct', 'www.google.com' => 'google', 'google.com.sa' => 'google', 'chatgpt.com' => 'ai', 'www.perplexity.ai' => 'ai', 'gemini.google.com' => 'ai', 'claude.ai' => 'ai', 'bing.com' => 'referral', 'facebook.com' => 'referral', 'evil<script>' => 'direct', 'google.evil.com' => 'referral' ) as $h => $exp ) {
 	chk( "مصدر «{$h}» ← {$exp}", $exp === zad_cl_classify_source( $h ), zad_cl_classify_source( $h ) );
@@ -67,6 +74,8 @@ chk( 'سجل form بمصدر ai ومسار الصفحة', $f && 'ai' === $f['sou
 echo "== الجغرافيا ==\n";
 chk( 'بدون قاعدة: ملف غير جاهز', ! zad_cl_geo_file_ok() );
 set_req( '2.125.160.216', $UA ); $_SERVER['HTTP_CF_IPCOUNTRY'] = 'sa';
+chk( 'CF-IPCountry من غير Cloudflare يُتجاهل (انتحال)', '' === zad_cl_geo_lookup( '2.125.160.216' )['country'] );
+$_SERVER['REMOTE_ADDR'] = '173.245.48.5'; // نطاق Cloudflare
 $g = zad_cl_geo_lookup( '2.125.160.216' ); chk( 'احتياطي CF-IPCountry للبلد', 'SA' === $g['country'] && '' === $g['city'], json_encode( $g ) );
 $_SERVER['HTTP_CF_IPCOUNTRY'] = 'XX'; chk( 'CF XX يُتجاهل', '' === zad_cl_geo_lookup( '2.125.160.216' )['country'] ); unset( $_SERVER['HTTP_CF_IPCOUNTRY'] );
 if ( $mm && is_file( $mm ) ) {

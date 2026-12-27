@@ -24,14 +24,40 @@ try{if(!(navigator.sendBeacon&&navigator.sendBeacon(C.a,f)))fetch(C.a,{method:'P
 
 /* ---------------- السيرفر ---------------- */
 
-/** IP الزائر: Cloudflare ثم REMOTE_ADDR. لا يُخزَّن، يُستعمل للفلترة والموقع فقط. */
+/** هل العنوان داخل نطاق CIDR (IPv4 أو IPv6)؟ */
+function zad_cl_ip_in_cidr( $ip, $cidr ) {
+	list( $net, $bits ) = array_pad( explode( '/', $cidr, 2 ), 2, null );
+	$a = @inet_pton( $ip ); $n = @inet_pton( $net );
+	if ( false === $a || false === $n || strlen( $a ) !== strlen( $n ) ) { return false; }
+	$bits = (int) $bits; $bytes = intdiv( $bits, 8 ); $rem = $bits % 8;
+	if ( $bytes && 0 !== strncmp( $a, $n, $bytes ) ) { return false; }
+	if ( $rem ) { $mask = ( 0xFF << ( 8 - $rem ) ) & 0xFF; if ( ( ord( $a[ $bytes ] ) & $mask ) !== ( ord( $n[ $bytes ] ) & $mask ) ) { return false; } }
+	return true;
+}
+
+/** هل الطلب وصل فعلاً من Cloudflare؟ (وإلا ترويسات CF-* مزيّفة ولا يُوثق بها.) النطاقات من cloudflare.com/ips ويمكن تعديلها بالفلتر. */
+function zad_cl_from_cloudflare() {
+	$ra = isset( $_SERVER['REMOTE_ADDR'] ) ? trim( (string) $_SERVER['REMOTE_ADDR'] ) : '';
+	if ( '' === $ra || ! filter_var( $ra, FILTER_VALIDATE_IP ) ) { return false; }
+	$ranges = (array) apply_filters( 'zad_cl_cloudflare_ranges', array(
+		'173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22', '141.101.64.0/18', '108.162.192.0/18', '190.93.240.0/20', '188.114.96.0/20',
+		'197.234.240.0/22', '198.41.128.0/17', '162.158.0.0/15', '104.16.0.0/13', '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22',
+		'2400:cb00::/32', '2606:4700::/32', '2803:f800::/32', '2405:b500::/32', '2405:8100::/32', '2a06:98c0::/29', '2c0f:f248::/32',
+	) );
+	foreach ( $ranges as $r ) { if ( zad_cl_ip_in_cidr( $ra, $r ) ) { return true; } }
+	return false;
+}
+
+/** IP الزائر. ترويسة CF-Connecting-IP لا تُقبل إلا لو REMOTE_ADDR من نطاقات Cloudflare (وإلا انتحال). لا يُخزَّن، للفلترة والموقع فقط. */
 function zad_cl_client_ip() {
 	$ip = '';
-	foreach ( array( 'HTTP_CF_CONNECTING_IP', 'REMOTE_ADDR' ) as $k ) {
-		if ( ! empty( $_SERVER[ $k ] ) ) {
-			$v = trim( sanitize_text_field( wp_unslash( $_SERVER[ $k ] ) ) );
-			if ( filter_var( $v, FILTER_VALIDATE_IP ) ) { $ip = $v; break; }
-		}
+	if ( ! empty( $_SERVER['HTTP_CF_CONNECTING_IP'] ) && zad_cl_from_cloudflare() ) {
+		$v = trim( sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ) );
+		if ( filter_var( $v, FILTER_VALIDATE_IP ) ) { $ip = $v; }
+	}
+	if ( '' === $ip && ! empty( $_SERVER['REMOTE_ADDR'] ) ) {
+		$v = trim( sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) );
+		if ( filter_var( $v, FILTER_VALIDATE_IP ) ) { $ip = $v; }
 	}
 	return (string) apply_filters( 'zad_cl_client_ip', $ip );
 }
@@ -85,6 +111,10 @@ function zad_cl_record( $type, $btn, $post_id, $url, $ref_host ) {
 	$path = '' === $path ? '/' : ( '/' === $path[0] ? $path : '/' . $path );
 	$path = function_exists( 'mb_substr' ) ? mb_substr( $path, 0, 480 ) : substr( $path, 0, 480 );
 
+	// سقف عام لكل الموقع بالساعة (حماية من الإغراق بعناوين كثيرة).
+	$gk = 'zad_cl_g_' . gmdate( 'YmdH' );
+	if ( (int) get_transient( $gk ) >= (int) apply_filters( 'zad_cl_global_hourly_cap', 3000 ) ) { return 'limit'; }
+
 	$t   = zad_cl_table();
 	$iph = zad_cl_ip_hash( $ip );
 	$now = gmdate( 'Y-m-d H:i:s' );
@@ -113,7 +143,7 @@ function zad_cl_record( $type, $btn, $post_id, $url, $ref_host ) {
 		),
 		array( '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
 	);
-	if ( $ok ) { do_action( 'zad_cl_recorded', $type ); }
+	if ( $ok ) { set_transient( $gk, (int) get_transient( $gk ) + 1, 2 * HOUR_IN_SECONDS ); do_action( 'zad_cl_recorded', $type ); }
 	return $ok ? 'ok' : 'bad';
 }
 
