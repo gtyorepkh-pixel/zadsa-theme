@@ -197,7 +197,7 @@ function zad_cl_page() {
 			return '<a href="' . esc_url( $u ) . '" target="_blank" rel="noopener" dir="auto">' . esc_html( $k ) . '</a>';
 		} );
 		zad_cl_table_html( 'أكثر المدن', zad_cl_group( 'city', $f, 10 ), $n, function ( $k ) { return esc_html( '' === $k ? 'غير معروف' : $k ); } );
-		zad_cl_table_html( 'البلاد', zad_cl_group( 'country', $f, 10 ), $n, function ( $k ) { return esc_html( zad_cl_country_ar( $k ) ); } );
+		zad_cl_table_html( 'البلاد', zad_cl_group( 'country', $f, 10 ), $n, function ( $k ) { return esc_html( zad_cl_country_name( $k ) ); } );
 		zad_cl_table_html( 'مكان الزر', zad_cl_group( 'btn', $f, 10 ), $n, function ( $k ) { return esc_html( zad_cl_label( 'btn', $k ) ); } );
 		zad_cl_table_html( 'الجهاز', zad_cl_group( 'device', $f, 5 ), $n, function ( $k ) { return esc_html( zad_cl_label( 'device', $k ) ); } );
 		zad_cl_table_html( 'المصدر', zad_cl_group( 'source', $f, 5 ), $n, function ( $k ) { return esc_html( zad_cl_label( 'source', $k ) ); } );
@@ -206,7 +206,7 @@ function zad_cl_page() {
 		$last = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$t} WHERE {$w} ORDER BY id DESC LIMIT 100", $a ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		echo '<div class="zcl-box"><h3>آخر 100 ضغطة <small>(بتوقيت الرياض)</small></h3><div class="zcl-scroll"><table class="zcl-tbl zcl-last"><thead><tr><th>الوقت</th><th>النوع</th><th>الصفحة</th><th>الزر</th><th>الجهاز</th><th>المصدر</th><th>البلد</th><th>المدينة</th></tr></thead><tbody>';
 		foreach ( $last as $r ) {
-			echo '<tr><td dir="ltr">' . esc_html( zad_cl_fmt_time( $r['created_at'] ) ) . '</td><td><span class="zcl-tag zcl-t-' . esc_attr( $r['type'] ) . '">' . esc_html( zad_cl_label( 'type', $r['type'] ) ) . '</span></td><td dir="auto">' . esc_html( $r['page_url'] ) . '</td><td>' . esc_html( zad_cl_label( 'btn', $r['btn'] ) ) . '</td><td>' . esc_html( zad_cl_label( 'device', $r['device'] ) ) . '</td><td>' . esc_html( zad_cl_label( 'source', $r['source'] ) ) . '</td><td>' . esc_html( zad_cl_country_ar( $r['country'] ) ) . '</td><td>' . esc_html( '' === $r['city'] ? '—' : $r['city'] ) . '</td></tr>';
+			echo '<tr><td dir="ltr">' . esc_html( zad_cl_fmt_time( $r['created_at'] ) ) . '</td><td><span class="zcl-tag zcl-t-' . esc_attr( $r['type'] ) . '">' . esc_html( zad_cl_label( 'type', $r['type'] ) ) . '</span></td><td dir="auto">' . esc_html( $r['page_url'] ) . '</td><td>' . esc_html( zad_cl_label( 'btn', $r['btn'] ) ) . '</td><td>' . esc_html( zad_cl_label( 'device', $r['device'] ) ) . '</td><td>' . esc_html( zad_cl_label( 'source', $r['source'] ) ) . '</td><td>' . esc_html( zad_cl_country_name( $r['country'] ) ) . '</td><td>' . esc_html( '' === $r['city'] ? '—' : $r['city'] ) . '</td></tr>';
 		}
 		echo '</tbody></table></div></div>';
 	}
@@ -233,7 +233,7 @@ function zad_cl_geo_box() {
 	if ( $test ) {
 		if ( filter_var( $test, FILTER_VALIDATE_IP ) ) {
 			$g = zad_cl_geo_lookup( $test );
-			echo ' <b>' . esc_html( zad_cl_country_ar( $g['country'] ) ) . ' / ' . esc_html( $g['city'] ?: '—' ) . '</b> <small>(لا يُحفظ هذا الـIP)</small>';
+			echo ' <b>' . esc_html( zad_cl_country_name( $g['country'] ) ) . ' / ' . esc_html( $g['city'] ?: '—' ) . '</b> <small>(لا يُحفظ هذا الـIP)</small>';
 		} else {
 			echo ' <span class="zcl-err">IP غير صالح</span>';
 		}
@@ -264,14 +264,14 @@ add_action( 'admin_post_zad_cl_csv', function () {
 	$o = fopen( 'php://output', 'w' );
 	fwrite( $o, "\xEF\xBB\xBF" ); // BOM ليفتح Excel العربي صحيحاً
 	$safe = function ( $v ) { $v = (string) $v; return ( '' !== $v && in_array( $v[0], array( '=', '+', '-', '@', "\t", "\r" ), true ) ) ? "'" . $v : $v; };
-	fputcsv( $o, array( 'id', 'الوقت (الرياض)', 'الوقت (UTC)', 'النوع', 'post_id', 'رابط الصفحة', 'مكان الزر', 'الجهاز', 'المصدر', 'رمز البلد', 'البلد', 'المدينة', 'ip_hash' ) );
+	fputcsv( $o, array( 'id', 'الوقت (الرياض)', 'الوقت (UTC)', 'النوع', 'post_id', 'رابط الصفحة', 'مكان الزر', 'الجهاز', 'المصدر', 'Country code', 'Country', 'City', 'ip_hash' ) );
 	$last = 0;
 	for ( $i = 0; $i < 100; $i++ ) { // حتى 100 ألف صف على دفعات
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$t} WHERE {$w} AND id > %d ORDER BY id ASC LIMIT 1000", array_merge( $a, array( $last ) ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		if ( ! $rows ) { break; }
 		foreach ( $rows as $r ) {
 			$last = (int) $r['id'];
-			fputcsv( $o, array( $r['id'], zad_cl_fmt_time( $r['created_at'] ), $r['created_at'], $safe( zad_cl_label( 'type', $r['type'] ) ), $r['post_id'], $safe( $r['page_url'] ), $safe( zad_cl_label( 'btn', $r['btn'] ) ), $safe( zad_cl_label( 'device', $r['device'] ) ), $safe( zad_cl_label( 'source', $r['source'] ) ), $r['country'], $safe( zad_cl_country_ar( $r['country'] ) ), $safe( $r['city'] ), $r['ip_hash'] ) );
+			fputcsv( $o, array( $r['id'], zad_cl_fmt_time( $r['created_at'] ), $r['created_at'], $safe( zad_cl_label( 'type', $r['type'] ) ), $r['post_id'], $safe( $r['page_url'] ), $safe( zad_cl_label( 'btn', $r['btn'] ) ), $safe( zad_cl_label( 'device', $r['device'] ) ), $safe( zad_cl_label( 'source', $r['source'] ) ), $r['country'], $safe( zad_cl_country_name( $r['country'] ) ), $safe( $r['city'] ), $r['ip_hash'] ) );
 		}
 	}
 	fclose( $o );

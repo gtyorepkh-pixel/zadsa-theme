@@ -73,7 +73,7 @@ if ( $mm && is_file( $mm ) ) {
 	add_filter( 'zad_cl_geo_min_size', function () { return 1000; } );
 	wp_mkdir_p( zad_cl_geo_dir() ); copy( $mm, zad_cl_geo_file() );
 	chk( 'القاعدة الاختبارية تُقبل', zad_cl_geo_file_ok() && zad_cl_geo_validate( zad_cl_geo_file() ) );
-	$g = zad_cl_geo_lookup( '2.125.160.216' ); chk( 'IP معروف ← بلد ومدينة', 'GB' === $g['country'] && '' !== $g['city'], json_encode( $g, JSON_UNESCAPED_UNICODE ) );
+	$g = zad_cl_geo_lookup( '2.125.160.216' ); chk( 'IP معروف ← بلد ومدينة', 'GB' === $g['country'] && 'Boxford' === $g['city'], json_encode( $g, JSON_UNESCAPED_UNICODE ) );
 	chk( 'IP غير موجود ← فارغ', '' === zad_cl_geo_lookup( '10.0.0.1' )['country'] );
 	chk( 'IP غير صالح لا يكسر', '' === zad_cl_geo_lookup( 'abc' )['country'] );
 	set_req( '2.125.160.216', $UA ); zad_cl_record( 'call', 'sidebar', 0, '/x/', '' );
@@ -94,11 +94,9 @@ if ( $mm && is_file( $mm ) ) {
 	proc_terminate( $srv ); @unlink( $gz ); @unlink( $gz . '.tmp' );
 } else { echo "  (تخطّي اختبارات القاعدة: لم يُمرَّر ملف mmdb)\n"; }
 
-echo "== الأسماء بالعربي ==\n";
-chk( 'SA ← السعودية', 'السعودية' === zad_cl_country_ar( 'SA' ) ); chk( 'DE ← ألمانيا (map)', 'ألمانيا' === zad_cl_country_ar( 'DE' ) );
-chk( 'بلد خارج الخريطة ← عربي من intl أو الرمز', '' !== zad_cl_country_ar( 'NZ' ) ); chk( 'فارغ ← غير معروف', 'غير معروف' === zad_cl_country_ar( '' ) );
-chk( 'Riyadh ← الرياض', 'الرياض' === zad_cl_city_ar( 'Riyadh' ) ); chk( 'Riyadh (Ad Dhubbat) ← الرياض (أقواس DB-IP)', 'الرياض' === zad_cl_city_ar( 'Riyadh (Ad Dhubbat)' ) ); chk( 'Al Khobar ← الخبر', 'الخبر' === zad_cl_city_ar( 'Al Khobar' ) ); chk( 'مدينة غير معروفة تبقى كما هي', 'Springfield' === zad_cl_city_ar( 'Springfield' ) );
-
+echo "== الأسماء (إنجليزي) ==\n";
+chk( 'SA ← Saudi Arabia', 'Saudi Arabia' === zad_cl_country_name( 'SA' ) ); chk( 'فارغ ← Unknown', 'Unknown' === zad_cl_country_name( '' ) );
+chk( 'Riyadh (Ad Dhubbat) ← Riyadh', 'Riyadh' === zad_cl_city_clean( 'Riyadh (Ad Dhubbat)' ) ); chk( 'مدينة عادية كما هي', 'Al Khobar' === zad_cl_city_clean( 'Al Khobar' ) );
 echo "== الحذف بعد 12 شهراً ==\n";
 $wpdb->insert( $t, array( 'created_at' => gmdate( 'Y-m-d H:i:s', strtotime( '-13 months' ) ), 'type' => 'call', 'btn' => 'old', 'ip_hash' => 'x' ) );
 $wpdb->insert( $t, array( 'created_at' => gmdate( 'Y-m-d H:i:s', strtotime( '-11 months' ) ), 'type' => 'call', 'btn' => 'recent', 'ip_hash' => 'x' ) );

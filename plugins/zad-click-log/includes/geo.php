@@ -52,10 +52,7 @@ function zad_cl_geo_lookup( $ip ) {
 			$rec = $r->get( $ip );
 			if ( is_array( $rec ) ) {
 				$out['country'] = strtoupper( (string) ( $rec['country']['iso_code'] ?? '' ) );
-				$names          = $rec['city']['names'] ?? array();
-				$en             = (string) ( $names['en'] ?? '' );
-				$ar             = (string) ( $names['ar'] ?? '' );
-				$out['city']    = '' !== $ar ? $ar : zad_cl_city_ar( $en );
+				$out['city']    = zad_cl_city_clean( $rec['city']['names']['en'] ?? '' );
 			}
 		} catch ( \Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
 		}
@@ -116,48 +113,29 @@ function zad_cl_geo_validate( $file ) {
 add_action( 'zad_cl_geo_update_event', function () { zad_cl_geo_update( false ); } );
 add_action( 'zad_cl_geo_first', function () { zad_cl_geo_update( true ); } );
 
-/* ---------------- الأسماء بالعربي ---------------- */
+/* ---------------- الأسماء (إنجليزي كما في القاعدة) ---------------- */
 
-/** اسم البلد بالعربي من رمزه. */
-function zad_cl_country_ar( $code ) {
+/** اسم البلد بالإنجليزي من رمزه (intl لو متاح، وإلا خريطة للأشهر، وإلا الرمز نفسه). */
+function zad_cl_country_name( $code ) {
 	$code = strtoupper( (string) $code );
-	if ( '' === $code ) { return 'غير معروف'; }
+	if ( '' === $code ) { return 'Unknown'; }
 	static $m = array(
-		'SA' => 'السعودية', 'AE' => 'الإمارات', 'KW' => 'الكويت', 'QA' => 'قطر', 'BH' => 'البحرين', 'OM' => 'عُمان', 'YE' => 'اليمن',
-		'EG' => 'مصر', 'JO' => 'الأردن', 'LB' => 'لبنان', 'SY' => 'سوريا', 'IQ' => 'العراق', 'PS' => 'فلسطين', 'SD' => 'السودان',
-		'LY' => 'ليبيا', 'TN' => 'تونس', 'DZ' => 'الجزائر', 'MA' => 'المغرب', 'MR' => 'موريتانيا', 'SO' => 'الصومال', 'DJ' => 'جيبوتي',
-		'TR' => 'تركيا', 'IR' => 'إيران', 'PK' => 'باكستان', 'IN' => 'الهند', 'BD' => 'بنغلاديش', 'PH' => 'الفلبين', 'ID' => 'إندونيسيا',
-		'US' => 'الولايات المتحدة', 'GB' => 'المملكة المتحدة', 'DE' => 'ألمانيا', 'FR' => 'فرنسا', 'NL' => 'هولندا', 'IE' => 'أيرلندا',
-		'CA' => 'كندا', 'SG' => 'سنغافورة', 'CN' => 'الصين', 'RU' => 'روسيا', 'IT' => 'إيطاليا', 'ES' => 'إسبانيا', 'SE' => 'السويد', 'FI' => 'فنلندا',
-		'LT' => 'ليتوانيا', 'UA' => 'أوكرانيا', 'BR' => 'البرازيل', 'AU' => 'أستراليا', 'JP' => 'اليابان', 'KR' => 'كوريا الجنوبية',
+		'SA' => 'Saudi Arabia', 'AE' => 'United Arab Emirates', 'KW' => 'Kuwait', 'QA' => 'Qatar', 'BH' => 'Bahrain', 'OM' => 'Oman', 'YE' => 'Yemen',
+		'EG' => 'Egypt', 'JO' => 'Jordan', 'LB' => 'Lebanon', 'SY' => 'Syria', 'IQ' => 'Iraq', 'PS' => 'Palestine', 'SD' => 'Sudan', 'LY' => 'Libya',
+		'TN' => 'Tunisia', 'DZ' => 'Algeria', 'MA' => 'Morocco', 'TR' => 'Turkey', 'IR' => 'Iran', 'PK' => 'Pakistan', 'IN' => 'India', 'BD' => 'Bangladesh',
+		'PH' => 'Philippines', 'ID' => 'Indonesia', 'US' => 'United States', 'GB' => 'United Kingdom', 'DE' => 'Germany', 'FR' => 'France', 'NL' => 'Netherlands',
+		'IE' => 'Ireland', 'CA' => 'Canada', 'SG' => 'Singapore', 'CN' => 'China', 'RU' => 'Russia', 'IT' => 'Italy', 'ES' => 'Spain', 'SE' => 'Sweden',
+		'FI' => 'Finland', 'UA' => 'Ukraine', 'BR' => 'Brazil', 'AU' => 'Australia', 'JP' => 'Japan', 'KR' => 'South Korea',
 	);
-	if ( isset( $m[ $code ] ) ) { return $m[ $code ]; }
 	if ( class_exists( 'Locale' ) ) {
-		$n = \Locale::getDisplayRegion( '-' . $code, 'ar' );
+		$n = \Locale::getDisplayRegion( '-' . $code, 'en' );
 		if ( $n && $n !== $code && $n !== '-' . $code ) { return $n; }
 	}
-	return $code;
+	return $m[ $code ] ?? $code;
 }
 
-/** اسم المدينة بالعربي لأشهر المدن، وإلا الاسم الإنجليزي كما هو. */
-function zad_cl_city_ar( $en ) {
-	$en = trim( (string) $en );
-	if ( '' === $en ) { return ''; }
-	$base = trim( preg_replace( '/\s*\([^)]*\)\s*/u', ' ', $en ) ); // «Riyadh (Ad Dhubbat)» ← «Riyadh» (DB-IP أسماؤها إنجليزية فقط)
-	static $m = array(
-		'riyadh' => 'الرياض', 'jeddah' => 'جدة', 'jiddah' => 'جدة', 'mecca' => 'مكة المكرمة', 'makkah' => 'مكة المكرمة', 'medina' => 'المدينة المنورة', 'madinah' => 'المدينة المنورة',
-		'dammam' => 'الدمام', 'ad dammam' => 'الدمام', 'khobar' => 'الخبر', 'al khobar' => 'الخبر', 'dhahran' => 'الظهران', 'qatif' => 'القطيف', 'al qatif' => 'القطيف',
-		'jubail' => 'الجبيل', 'al jubail' => 'الجبيل', 'taif' => 'الطائف', 'at taif' => 'الطائف', 'buraydah' => 'بريدة', 'buraidah' => 'بريدة', 'unaizah' => 'عنيزة', 'unayzah' => 'عنيزة',
-		'tabuk' => 'تبوك', 'abha' => 'أبها', 'khamis mushait' => 'خميس مشيط', 'hail' => 'حائل', "ha'il" => 'حائل', 'jazan' => 'جازان', 'jizan' => 'جازان', 'najran' => 'نجران',
-		'ad diriyah' => 'الدرعية', 'diriyah' => 'الدرعية', 'al qassim' => 'القصيم', 'al-hasa' => 'الأحساء', 'al ahsa' => 'الأحساء', 'yanbu' => 'ينبع', 'yanbu al bahr' => 'ينبع', 'hofuf' => 'الهفوف', 'al hofuf' => 'الهفوف', 'al hufuf' => 'الهفوف', 'mubarraz' => 'المبرز', 'al mubarraz' => 'المبرز',
-		'kharj' => 'الخرج', 'al kharj' => 'الخرج', 'sakaka' => 'سكاكا', 'arar' => 'عرعر', 'al baha' => 'الباحة', 'baha' => 'الباحة', 'hafar al-batin' => 'حفر الباطن',
-		'hafar al batin' => 'حفر الباطن', 'al qunfudhah' => 'القنفذة', 'rabigh' => 'رابغ', 'al majmaah' => 'المجمعة', 'majmaah' => 'المجمعة', 'dawadmi' => 'الدوادمي', 'ad dawadimi' => 'الدوادمي',
-		'dubai' => 'دبي', 'abu dhabi' => 'أبوظبي', 'sharjah' => 'الشارقة', 'ajman' => 'عجمان', 'al ain' => 'العين', 'ras al khaimah' => 'رأس الخيمة', 'doha' => 'الدوحة',
-		'kuwait city' => 'مدينة الكويت', 'manama' => 'المنامة', 'muscat' => 'مسقط', 'sanaa' => 'صنعاء', "sana'a" => 'صنعاء', 'aden' => 'عدن',
-		'cairo' => 'القاهرة', 'giza' => 'الجيزة', 'alexandria' => 'الإسكندرية', 'amman' => 'عمّان', 'beirut' => 'بيروت', 'baghdad' => 'بغداد', 'damascus' => 'دمشق',
-		'khartoum' => 'الخرطوم', 'casablanca' => 'الدار البيضاء', 'rabat' => 'الرباط', 'tunis' => 'تونس', 'algiers' => 'الجزائر', 'tripoli' => 'طرابلس',
-		'istanbul' => 'إسطنبول', 'ankara' => 'أنقرة', 'london' => 'لندن', 'paris' => 'باريس', 'new york' => 'نيويورك', 'frankfurt am main' => 'فرانكفورت',
-	);
-	$k = strtolower( '' !== $base ? $base : $en );
-	return $m[ $k ] ?? $en;
+/** اسم المدينة كما في DB-IP، بدون الأقواس (Riyadh (Ad Dhubbat) ← Riyadh) ليتجمّع العدّ تحت اسم واحد. */
+function zad_cl_city_clean( $en ) {
+	$en = trim( preg_replace( '/\s*\([^)]*\)\s*/u', ' ', (string) $en ) );
+	return $en;
 }
